@@ -81,6 +81,21 @@ def media_lines(urls_kinds: list[tuple[str, str]], indent: str = "  ") -> list[s
     return [f"{indent}- {labels[k]}({u})" for u, k in urls_kinds]
 
 
+def body_block(text: str, title: str = "Description", indent: str = "  ") -> list[str]:
+    """Full text wrapped in a collapsible <details> block, lines quoted."""
+    body = (text or "").strip()
+    if not body:
+        return []
+    quoted = "\n".join(f"{indent}> {line}" if line.strip() else f"{indent}>" for line in body.splitlines())
+    return [
+        f"{indent}<details><summary>{title}</summary>",
+        "",
+        quoted,
+        "",
+        f"{indent}</details>",
+    ]
+
+
 def _commit_authors(commit: dict) -> str:
     info = commit.get("commit") or {}
     author = (info.get("author") or {}).get("name", "unknown")
@@ -117,6 +132,8 @@ def section_commits(commits: list[dict], html_url_base: str) -> list[str]:
         date_str = fmt_dt((commit_info.get("committer") or {}).get("date", ""))
         lines.append(f"- [{sha[:7]}]({url}) {msg} — {authors}, {date_str}")
         lines += media_lines(extract_media(commit_info.get("message", "")))
+        rest = "\n".join((commit_info.get("message") or "").strip().splitlines()[1:])
+        lines += body_block(rest, "Full commit message")
     return lines
 
 
@@ -135,6 +152,7 @@ def section_pull_requests(prs: list[dict]) -> list[str]:
             f"(state: {state}{merged})"
         )
         lines += media_lines(extract_media(pr.get("body") or ""))
+        lines += body_block(pr.get("body") or "", "PR description")
     return lines
 
 
